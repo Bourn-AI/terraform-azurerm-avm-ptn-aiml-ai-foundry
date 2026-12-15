@@ -85,13 +85,7 @@ module "storage_account" {
     }
   } : {}
   enable_telemetry = var.enable_telemetry
-  network_rules = each.value.network_rules != null ? each.value.network_rules : var.create_private_endpoints ? {
-    default_action             = "Deny"
-    bypass                     = ["AzureServices"]
-    ip_rules                   = []
-    virtual_network_subnet_ids = []
-    private_link_access        = []
-  } : null
+  network_rules    = local.storage_account_network_rules[each.key]
   private_endpoints = var.create_private_endpoints ? {
     for endpoint in each.value.endpoints :
     endpoint.type => {

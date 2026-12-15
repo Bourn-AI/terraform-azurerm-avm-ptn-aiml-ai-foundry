@@ -41,6 +41,27 @@ locals {
     var.storage_account_definition[k].role_assignments
   ) }
 
+  storage_account_default_network_rules = var.create_private_endpoints ? {
+    default_action             = "Deny"
+    bypass                     = ["AzureServices"]
+    ip_rules                   = []
+    virtual_network_subnet_ids = []
+    private_link_access        = []
+  } : null
+
+  # AzureRM reads the default Allow/AzureServices firewall as an absent block.
+  # Only omit that exact override. Missing input still defaults to Deny for private endpoints.
+  storage_account_network_rules = {
+    for key, account in var.storage_account_definition :
+    key => account.network_rules == null ? local.storage_account_default_network_rules : (
+      account.network_rules.default_action == "Allow" &&
+      account.network_rules.bypass == toset(["AzureServices"]) &&
+      length(account.network_rules.ip_rules) == 0 &&
+      length(account.network_rules.virtual_network_subnet_ids) == 0 &&
+      length(account.network_rules.private_link_access) == 0
+    ) ? null : account.network_rules
+  }
+
   #################################################################
   # Additional storage accounts for per-project storage connections
   #################################################################
